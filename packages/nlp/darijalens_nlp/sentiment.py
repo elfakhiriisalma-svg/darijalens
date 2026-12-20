@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from darijalens_nlp.normalize import NormalizationConfig, normalize_text
-from darijalens_nlp.offensive import Example, OffensiveClassifier
+from darijalens_nlp.offensive import Example, OffensiveClassifier, drop_function_words
 
 SENTIMENT_NAMES = {0: "negative", 1: "positive"}
 _MYC_LABELS = {"-1": 0, "1": 1}
@@ -58,7 +58,8 @@ def has_emoji(text: str) -> bool:
 def without_emojis(examples: Sequence[Example]) -> list[Example]:
     """Copie des exemples dont les emojis sont retirés (les textes devenus vides disparaissent)."""
     stripped = (
-        Example(normalize_text(e.text, _WITHOUT_EMOJIS), e.label, e.script) for e in examples
+        Example(drop_function_words(normalize_text(e.text, _WITHOUT_EMOJIS)), e.label, e.script)
+        for e in examples
     )
     return [e for e in stripped if e.text]
 

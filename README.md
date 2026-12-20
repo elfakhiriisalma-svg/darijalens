@@ -4,6 +4,16 @@ Comprendre la **darija marocaine écrite** : en lettres arabes, en arabizi (lett
 
 Projet de Traitement Automatique du Langage (TAL) réalisé par **Salma Elfakhiri** et **Douae Zikki**.
 
+## Aperçu
+
+Analyse d'un texte : sentiment, langage offensant, traduction.
+
+![Analyse d'un texte en arabizi](docs/images/interface.png)
+
+Tableau de bord : activité, répartition des résultats et performances des modèles.
+
+![Tableau de bord](docs/images/dashboard.png)
+
 ## Ce que fait l'application
 
 | Fonction | Description |
@@ -27,6 +37,25 @@ data            Données (non versionnées)
 models          Modèles entraînés (non versionnés)
 tests           Tests automatiques (API et TAL)
 docs            Documentation
+```
+
+### Comment une requête circule
+
+```mermaid
+flowchart LR
+    U[Utilisateur] --> W[Interface React]
+    W -->|texte| A[API FastAPI]
+    A --> N[Détection de l'écriture<br/>et normalisation]
+    N --> T[Transcription<br/>arabizi vers arabe]
+    T --> S[Sentiment<br/>TF-IDF + régression]
+    T --> O[Langage offensant<br/>TF-IDF + régression]
+    T --> R[Traduction<br/>NLLB]
+    S --> A
+    O --> A
+    R --> A
+    A -->|texte tronqué à 300 caractères| D[(Base de données<br/>historique)]
+    A -->|résultats| W
+    D -->|statistiques| W
 ```
 
 ## Modèles

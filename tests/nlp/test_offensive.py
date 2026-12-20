@@ -97,3 +97,9 @@ def test_classifier_save_and_load(tmp_path) -> None:
     original.save(path)
     loaded = OffensiveClassifier.load(path)
     assert loaded.predict("tu es nul").score == pytest.approx(original.predict("tu es nul").score)
+
+
+def test_preprocess_drops_demonstratives() -> None:
+    assert preprocess("3jbatni had tomobil") == "3jbatni tomobil"
+    assert preprocess("هاد الفيلم زوين") == "الفيلم زوين"
+    assert preprocess("hadchiya") == "hadchiya"  # un autre mot qui commence pareil reste intact

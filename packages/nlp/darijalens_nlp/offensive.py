@@ -46,9 +46,21 @@ _ASTERISKS = re.compile(r"\*+")
 _MIN_STRATUM_SIZE = 10
 
 
+# Démonstratifs (« ce, cette, ceci »). Ils n'expriment ni sentiment ni insulte, mais le modèle
+# les avait associés à une classe par hasard du corpus (« had » poussait vers négatif/offensant).
+FUNCTION_WORDS = frozenset(
+    {"had", "hada", "hadi", "hadou", "hadchi", "هاد", "هادا", "هادي", "هادشي"}
+)
+
+
+def drop_function_words(text: str) -> str:
+    """Retire du texte (déjà normalisé) les mots de `FUNCTION_WORDS`."""
+    return " ".join(word for word in text.split() if word not in FUNCTION_WORDS)
+
+
 def preprocess(text: str) -> str:
-    """Prépare un texte pour le modèle (astérisques retirées, puis normalisation)."""
-    return normalize_text(_ASTERISKS.sub(" ", text))
+    """Prépare un texte pour le modèle (astérisques retirées, normalisation, mots-outils)."""
+    return drop_function_words(normalize_text(_ASTERISKS.sub(" ", text)))
 
 
 @dataclass(frozen=True)
