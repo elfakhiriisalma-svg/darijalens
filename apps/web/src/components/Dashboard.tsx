@@ -162,8 +162,8 @@ export function Dashboard({ onGoToAnalysis }: DashboardProps) {
               </table>
             </div>
             <p className="privacy">
-              Les textes sont gardés dans la base de données de l'API (300 caractères au maximum chacun). Ne saisissez
-              pas de données personnelles.
+              Vos textes sont conservés en entier dans la base de données de l'API, et l'administrateur peut les lire. Ne
+              saisissez pas de données personnelles.
             </p>
           </>
         )}

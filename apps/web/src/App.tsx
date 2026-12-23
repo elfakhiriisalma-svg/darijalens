@@ -1,12 +1,28 @@
-import { useEffect, useState } from "react";
-import { API_URL, addHistory, analyze, checkHealth, offensive, sentiment, translate } from "./api";
-import { Brand, Nav, type View } from "./components/Brand";
+import { useCallback, useEffect, useState } from "react";
+import {
+  API_URL,
+  addHistory,
+  getMe,
+  analyze,
+  checkHealth,
+  offensive,
+  sentiment,
+  setSessionLostHandler,
+  translate,
+} from "./api";
+import { AdminPage } from "./components/AdminPage";
+import { AuthPage } from "./components/AuthPage";
+import { TopBar, type View } from "./components/Brand";
 import { Dashboard } from "./components/Dashboard";
+import { HistoryPage } from "./components/HistoryPage";
 import { ReadingPane, type Lens } from "./components/ReadingPane";
 import { ResultSection } from "./components/ResultSection";
 import { Spectrum } from "./components/Spectrum";
 import { TranslationPanel } from "./components/TranslationPanel";
 import { offensiveVerdict, sentimentVerdict, toHistoryEntry } from "./lib/format";
+import { displayName } from "./lib/name";
+import { hashFor, viewFromHash } from "./lib/route";
+import { clearSession, loadSession, saveSession, type StoredSession } from "./lib/session";
 import { SAMPLES } from "./samples";
 import type {
   AnalyzeResponse,
@@ -27,7 +43,15 @@ interface Analysis {
 
 type ApiStatus = "checking" | "up" | "down";
 
-export function App() {
+interface AnalysisViewProps {
+  session: StoredSession;
+  onNavigate: (view: View) => void;
+  onLogout: () => void;
+  /** Appelée après chaque texte enregistré : met à jour l'avertissement éventuel. */
+  onSaved: () => void;
+}
+
+function AnalysisView({ session, onNavigate, onLogout, onSaved }: AnalysisViewProps) {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Analysis | null>(null);
@@ -36,14 +60,6 @@ export function App() {
   const [translating, setTranslating] = useState(false);
   const [translation, setTranslation] = useState<Outcome<TranslateResponse> | null>(null);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
-  const [view, setView] = useState<View>(() =>
-    window.location.hash === "#/dashboard" ? "dashboard" : "analysis",
-  );
-
-  useEffect(() => {
-    window.history.replaceState(null, "", view === "dashboard" ? "#/dashboard" : window.location.pathname);
-  }, [view]);
-
   useEffect(() => {
     checkHealth().then((outcome) => setApiStatus(outcome.ok ? "up" : "down"));
   }, []);
@@ -66,7 +82,8 @@ export function App() {
     });
     setApiStatus(analysisOutcome.ok || sentimentOutcome.ok || offensiveOutcome.ok ? "up" : "down");
     const entry = toHistoryEntry(trimmed, analysisOutcome, sentimentOutcome, offensiveOutcome);
-    if (entry) void addHistory(entry); // l'historique est un plus : une erreur ne bloque pas l'analyse
+    // L'historique est un plus : une erreur ne bloque pas l'analyse.
+    if (entry) void addHistory(entry).then(onSaved);
     setTranslation(null);
     setLoading(false);
   }
@@ -78,24 +95,19 @@ export function App() {
     setTranslating(false);
   }
 
-  if (view === "dashboard") {
-    return (
-      <div className="dash-shell">
-        <header className="dash-header">
-          <Brand />
-          <Nav view={view} onChange={setView} />
-        </header>
-        <Dashboard onGoToAnalysis={() => setView("analysis")} />
-      </div>
-    );
-  }
-
   return (
     <div className="layout">
       <main className="lens-panel">
-        <header className="brand">
-          <Brand />
-          <Nav view={view} onChange={setView} />
+        <header>
+          <TopBar
+            placement="panel"
+            view="analysis"
+            onChange={onNavigate}
+            role={session.user.role}
+            name={displayName(session.user)}
+            email={session.user.email}
+            onLogout={onLogout}
+          />
         </header>
 
         <div className="input-block">
@@ -215,8 +227,8 @@ export function App() {
                   score={data.score}
                   ariaLabel={`Score de langage offensant : ${data.score.toFixed(2)} sur 1`}
                   zones={[
-                    { from: 0, to: 0.5, tone: "positive" },
-                    { from: 0.5, to: 1, tone: "negative" },
+                    { from: 0, to: data.threshold ?? 0.5, tone: "positive" },
+                    { from: data.threshold ?? 0.5, to: 1, tone: "negative" },
                   ]}
                   ticks={[
                     { at: 0, label: "Non offensant" },
@@ -247,5 +259,120 @@ export function App() {
         )}
       </aside>
     </div>
+  );
+}
+
+const MESSAGES = {
+  expired: "Votre session a expiré. Reconnectez-vous.",
+  blocked: "Votre compte a été bloqué par l'administrateur.",
+};
+
+export function App() {
+  const [session, setSession] = useState<StoredSession | null>(() => loadSession());
+  const [notice, setNotice] = useState<string | null>(null);
+  const [view, setView] = useState<View>(() => viewFromHash(window.location.hash));
+
+  useEffect(() => {
+    const onHashChange = () => setView(viewFromHash(window.location.hash));
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const navigate = useCallback((next: View) => {
+    window.location.hash = hashFor(next);
+  }, []);
+
+  const logout = useCallback((message: string | null = null) => {
+    clearSession();
+    setSession(null);
+    setNotice(message);
+    window.location.hash = hashFor("analysis");
+  }, []);
+
+  // L'API refuse le jeton (session expirée, compte bloqué) : retour à la page de connexion.
+  useEffect(() => {
+    setSessionLostHandler((why) => logout(MESSAGES[why]));
+    return () => setSessionLostHandler(null);
+  }, [logout]);
+
+  // Relit le compte : met à jour l'avertissement. Si le compte vient d'être bloqué, l'appel
+  // échoue en 403 et le gestionnaire ci-dessus renvoie à la page de connexion.
+  const refreshMe = useCallback(async () => {
+    const outcome = await getMe();
+    if (!outcome.ok) return;
+    setSession((current) => {
+      if (!current || current.user.warned === outcome.data.warned) return current;
+      const next = { ...current, user: outcome.data };
+      saveSession(next);
+      return next;
+    });
+  }, []);
+
+  const signedIn = session !== null;
+  useEffect(() => {
+    if (!signedIn) return;
+    void refreshMe();
+    const timer = window.setInterval(() => void refreshMe(), 20_000);
+    return () => window.clearInterval(timer);
+  }, [signedIn, refreshMe]);
+
+  if (!session) {
+    return (
+      <AuthPage
+        notice={notice}
+        onAuthenticated={(next) => {
+          saveSession(next);
+          setNotice(null);
+          setSession(next);
+        }}
+      />
+    );
+  }
+
+  // Seul un administrateur voit la page d'administration.
+  const current: View = view === "admin" && session.user.role !== "admin" ? "analysis" : view;
+  const topBar = (
+    <TopBar
+      placement="page"
+      view={current}
+      onChange={navigate}
+      role={session.user.role}
+      name={displayName(session.user)}
+      email={session.user.email}
+      onLogout={() => logout()}
+    />
+  );
+
+  return (
+    <>
+      {session.user.warned && (
+        <div className="warning-banner" role="alert">
+          <strong>Attention, {session.user.first_name || "votre compte"}.</strong> Une grande part de vos textes est
+          jugée offensante. Si vous continuez, l'administrateur peut bloquer votre compte.
+        </div>
+      )}
+      {/* L'analyse reste en mémoire quand on change de page : le texte et les résultats ne disparaissent pas. */}
+      <div hidden={current !== "analysis"}>
+        <AnalysisView session={session} onNavigate={navigate} onLogout={() => logout()} onSaved={() => void refreshMe()} />
+      </div>
+      {current === "history" && (
+        <div className="dash-shell">
+          <header className="dash-header">{topBar}</header>
+          <HistoryPage onGoToAnalysis={() => navigate("analysis")} />
+        </div>
+      )}
+      {current === "dashboard" && (
+        <div className="dash-shell">
+          <header className="dash-header">{topBar}</header>
+          <Dashboard onGoToAnalysis={() => navigate("analysis")} />
+        </div>
+      )}
+      {current === "admin" && (
+        <div className="dash-shell">
+          <header className="dash-header">{topBar}</header>
+          <AdminPage />
+        </div>
+      )}
+    </>
   );
 }

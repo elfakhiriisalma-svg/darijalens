@@ -35,13 +35,16 @@ def detect_offensive(
 ) -> OffensiveResponse:
     """Dit si un texte est offensant, avec un score et les éléments qui ont pesé."""
     prediction = classifier.predict(request.text)
+    threshold = get_settings().offensive_threshold
+    label = int(prediction.score >= threshold)
     explanation = [
         ExplanationItem(feature=feature, weight=weight)
         for feature, weight in classifier.explain(request.text)
     ]
     return OffensiveResponse(
-        label=prediction.label,
-        name=prediction.name,
+        label=label,
+        name=classifier.label_names[label],
         score=prediction.score,
+        threshold=threshold,
         explanation=explanation,
     )

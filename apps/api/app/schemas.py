@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 MAX_TEXT_LENGTH = 5000
 
@@ -43,6 +43,9 @@ class OffensiveResponse(BaseModel):
     label: int = Field(description="1 si offensant, 0 sinon.")
     name: str = Field(description="offensive ou non_offensive.")
     score: float = Field(ge=0, le=1, description="Probabilité estimée d'être offensant.")
+    threshold: float = Field(
+        ge=0, le=1, description="Seuil : le texte est offensant si le score l'atteint."
+    )
     explanation: list[ExplanationItem] = Field(description="Éléments qui ont le plus pesé.")
 
 
@@ -126,3 +129,113 @@ class StatsResponse(BaseModel):
     scripts: dict[str, int] = Field(description="arabic, latin, mixed, unknown.")
     daily: list[DailyCount]
     recent: list[RecentAnalysis]
+
+
+class Credentials(BaseModel):
+    """Email et mot de passe, pour s'inscrire ou se connecter."""
+
+    email: str = Field(
+        min_length=5,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        description="Adresse e-mail.",
+        examples=["salma@example.com"],
+    )
+    password: str = Field(min_length=8, max_length=128, description="Au moins 8 caractères.")
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _clean_email(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class Registration(Credentials):
+    """Inscription : e-mail, mot de passe, prénom et nom."""
+
+    first_name: str = Field(min_length=1, max_length=60, description="Prénom.")
+    last_name: str = Field(min_length=1, max_length=60, description="Nom.")
+
+    @field_validator("first_name", "last_name", mode="before")
+    @classmethod
+    def _clean_name(cls, value: object) -> object:
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+
+class UserOut(BaseModel):
+    """Ce que l'API dit d'un compte (jamais le mot de passe)."""
+
+    id: int
+    email: str
+    first_name: str
+    last_name: str
+    warned: bool = Field(
+        default=False,
+        description="Vrai si trop de textes de ce compte sont jugés offensants : avertissement.",
+    )
+    role: Literal["user", "admin"]
+    created_at: str
+
+
+class TokenResponse(BaseModel):
+    """Réponse à une inscription ou une connexion."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: UserOut
+
+
+class HistoryItem(BaseModel):
+    """Une analyse de l'historique (texte complet)."""
+
+    id: int
+    created_at: str
+    text: str
+    script: str
+    sentiment: str | None
+    sentiment_score: float | None
+    offensive: str | None
+    offensive_score: float | None
+    hidden: bool = Field(description="Vrai si l'administrateur a bloqué ce commentaire.")
+
+
+class HistoryPage(BaseModel):
+    """Une page de l'historique."""
+
+    total: int
+    items: list[HistoryItem]
+
+
+class AdminUser(BaseModel):
+    """Un compte vu par l'administrateur, avec la part de ses textes jugés offensants."""
+
+    id: int
+    email: str
+    first_name: str
+    last_name: str
+    role: Literal["user", "admin"]
+    is_blocked: bool
+    created_at: str
+    total: int = Field(description="Nombre de textes analysés.")
+    offensive: int = Field(description="Dont textes jugés offensants.")
+    offensive_share: float = Field(ge=0, le=1)
+    flagged: bool = Field(description="Vrai si la part d'offensants dépasse le seuil d'alerte.")
+
+
+class AdminOverview(BaseModel):
+    """Chiffres globaux pour l'administrateur."""
+
+    users: int
+    blocked_users: int
+    flagged_users: int
+    analyses: int
+    offensive_analyses: int
+    hidden_analyses: int
+    flag_share: float = Field(description="Seuil d'alerte (part d'offensants).")
+    flag_min_texts: int = Field(description="Nombre minimal de textes avant d'alerter.")
+
+
+class AdminUserDetail(BaseModel):
+    """Un compte et ses textes."""
+
+    user: AdminUser
+    analyses: HistoryPage

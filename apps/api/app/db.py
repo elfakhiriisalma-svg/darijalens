@@ -1,29 +1,65 @@
 """Accès à la base de données (PostgreSQL en production, SQLite possible en local)."""
 
+import logging
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from functools import lru_cache
 
 from fastapi import HTTPException, status
-from sqlalchemy import DateTime, Engine, Float, Integer, String, create_engine, text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Engine,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    create_engine,
+    select,
+    text,
+)
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from app.config import get_settings
+from app.security import hash_password
 
-MAX_STORED_TEXT = 300
+MAX_STORED_TEXT = 5000
+ROLE_USER, ROLE_ADMIN = "user", "admin"
+
+logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
     """Classe de base des tables."""
 
 
+class User(Base):
+    """Un compte : utilisateur ou administrateur."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    first_name: Mapped[str] = mapped_column(String(60), default="")
+    last_name: Mapped[str] = mapped_column(String(60), default="")
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default=ROLE_USER)
+    is_blocked: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
 class Analysis(Base):
-    """Une analyse affichée par l'interface (le texte est tronqué à 300 caractères)."""
+    """Une analyse faite par un utilisateur, avec le texte complet."""
 
     __tablename__ = "analyses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    # Passe à True quand l'administrateur bloque ce commentaire.
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
     )
@@ -62,6 +98,29 @@ def ensure_tables(engine: Engine) -> None:
     if key not in _tables_ready:
         Base.metadata.create_all(engine)
         _tables_ready.add(key)
+
+
+def create_first_admin() -> None:
+    """Crée le compte administrateur décrit par ADMIN_EMAIL et ADMIN_PASSWORD, s'il manque."""
+    settings = get_settings()
+    email = settings.admin_email.strip().lower()
+    if not email or not settings.admin_password:
+        return
+    engine = get_engine()
+    ensure_tables(engine)
+    with Session(engine) as session:
+        if session.scalar(select(User).where(User.email == email)) is None:
+            session.add(
+                User(
+                    email=email,
+                    first_name=settings.admin_first_name.strip(),
+                    last_name=settings.admin_last_name.strip(),
+                    password_hash=hash_password(settings.admin_password),
+                    role=ROLE_ADMIN,
+                )
+            )
+            session.commit()
+            logger.info("Compte administrateur créé : %s", email)
 
 
 def get_session() -> Iterator[Session]:

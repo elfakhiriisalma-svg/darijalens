@@ -38,6 +38,20 @@ def test_offensive_text(client: TestClient) -> None:
     assert set(body["explanation"][0]) == {"feature", "weight"}
 
 
+def test_the_threshold_decides_the_label(client: TestClient, monkeypatch) -> None:
+    from app.config import Settings
+
+    text = {"text": "tu es nul et stupide"}
+    strict = Settings(offensive_threshold=0.999)
+    monkeypatch.setattr("app.offensive.get_settings", lambda: strict)
+    body = client.post("/offensive", json=text).json()
+    assert body["threshold"] == 0.999
+    assert body["name"] == "non_offensive"  # le score est haut, mais sous ce seuil
+    lax = Settings(offensive_threshold=0.01)
+    monkeypatch.setattr("app.offensive.get_settings", lambda: lax)
+    assert client.post("/offensive", json={"text": "merci beaucoup"}).json()["name"] == "offensive"
+
+
 def test_non_offensive_text(client: TestClient) -> None:
     body = client.post("/offensive", json={"text": "merci beaucoup"}).json()
     assert body["label"] == 0

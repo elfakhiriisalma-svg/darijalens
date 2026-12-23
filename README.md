@@ -24,7 +24,9 @@ Tableau de bord : activité, répartition des résultats et performances des mod
 | Langage offensant | Offensant / non offensant, avec les mots qui ont pesé dans la décision |
 | Sentiment | Positif / négatif, avec une zone « incertain » quand le modèle hésite |
 | Traduction | Français, anglais, darija en lettres arabes, arabe standard |
-| Historique et tableau de bord | Statistiques d'usage et performances des modèles |
+| Comptes et rôles | Inscription et connexion ; rôles utilisateur et administrateur |
+| Historique et tableau de bord | Historique personnel complet, statistiques d'usage et performances des modèles |
+| Administration | L'administrateur surveille les comptes, lit leurs textes, bloque un commentaire ou un compte |
 
 ## Architecture
 
@@ -100,6 +102,27 @@ Remplacer `change-me` par un mot de passe dans `.env`. Puis :
 - http://localhost:8000/ready : le serveur et la base répondent
 - http://localhost:8000/docs : documentation interactive de l'API
 
+### Comptes et administrateur
+
+Tout passe par une connexion. Les mots de passe sont hachés (scrypt) et la connexion utilise un jeton signé (JWT). Le premier administrateur est créé au démarrage de l'API avec trois variables, à mettre dans `.env` (non versionné) :
+
+```
+SECRET_KEY=une-longue-suite-de-caracteres-au-hasard
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=un-mot-de-passe-solide
+```
+
+L'inscription demande le prénom, le nom, l'e-mail et un mot de passe ; le nom s'affiche en haut de chaque page.
+
+Un compte est **signalé** quand 30 % ou plus de ses textes (au moins 10) sont jugés offensants. À ce moment-là :
+
+- l'utilisateur voit un **avertissement** : il peut être bloqué s'il continue ;
+- l'administrateur voit le compte signalé et seul alors le bouton **Bloquer le compte** apparaît (l'API refuse aussi un blocage avant le seuil).
+
+Il n'y a pas de blocage automatique : le modèle se trompe parfois, la décision reste à l'administrateur. Un compte bloqué est renvoyé à la page de connexion (au plus 20 secondes plus tard) avec le message « Votre compte a été bloqué par l'administrateur ».
+
+Si vous venez d'une ancienne version, supprimez `darijalens.db` (ou `docker compose down -v`) : la structure de la base a changé.
+
 ### Sans Docker
 
 ```
@@ -151,14 +174,16 @@ L'intégration continue (GitHub Actions) lance ruff et pytest pour l'API, puis l
 ## Limites connues
 
 - **Négation** : une phrase comme « ما عجبنيش » est mal comprise par le modèle simple ; DarijaBERT fait mieux sans être parfait.
+- **Langage offensant** : le modèle simple (F1 macro 0,855) rate encore une partie des textes offensants, surtout les phrases très courtes. Le seuil de décision est fixé à 0,40 au lieu de 0,50 : sur le test, le rappel passe de 0,81 à 0,86 pour 0,011 de F1 macro perdu. L'administrateur relit toujours avant de bloquer.
 - **Genre en traduction** : NLLB met le masculin par défaut (« ma chérie » devient « mon chéri »).
 - **Transcription** : les mots absents du dictionnaire passent par les règles, qui confondent des lettres proches (s = س ou ص).
 - **Pas de classe « neutre »** dans le corpus de sentiment : la zone « incertain » en tient lieu.
-- **Confidentialité** : l'historique ne garde que les 300 premiers caractères de chaque texte.
+- **Confidentialité** : l'historique garde les textes en entier et l'administrateur peut les lire ; l'inscription demande d'en prendre acte.
+- **Sécurité** : pas de limitation du nombre d'essais de connexion, jeton gardé dans le navigateur (`localStorage`). Suffisant pour un projet de cours, à durcir avant une vraie mise en ligne.
 
 ## Améliorations prévues
 
-Connexion avec rôles utilisateur et administrateur, intégration de DarijaBERT dans l'API, corpus annoté par nos soins (avec cas neutres et vraies négations), évaluation de la qualité de traduction.
+Intégration de DarijaBERT dans l'API, corpus annoté par nos soins (avec cas neutres et vraies négations), évaluation de la qualité de traduction.
 
 ## Données
 

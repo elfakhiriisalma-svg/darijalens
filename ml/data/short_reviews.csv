@@ -1,0 +1,133 @@
+text,label,split
+khayb bzaf,0,train
+hadchi khayb,0,train
+hadchi khayb bzaf,0,train
+khayba had lkhdma,0,train
+khayba bzaf,0,train
+khayb o ghali bzaf,0,train
+mkhayb bzaf,0,train
+ma3jbnich,0,train
+ma3jbnich lfilm,0,train
+ma3jbnich had lmoussiqa,0,train
+ma3jbatnich l9issa,0,train
+ma3jbnich bzaf,0,train
+khasr bzaf,0,train
+9bi7 bzaf,0,train
+had lfilm 9bi7 bzaf,0,train
+ghali bzaf o khayb,0,train
+chi haja khayba,0,train
+7chouma 3la had lkhdma,0,train
+lmanzar khayb bzaf,0,train
+lkhidma khayba bzaf,0,train
+had lprodwi khayb,0,train
+service khayb bzaf,0,train
+lklam dyalo khayb,0,train
+khayb khayb khayb,0,train
+ta3ban bzaf,0,train
+ghalya bzaf o khayba,0,train
+had lmat3am khayb bzaf,0,train
+ma tswa walo,0,train
+ma tswa 7ta chi haja,0,train
+ma bghitch had lfilm,0,train
+machi zwin,0,train
+machi mzyan,0,train
+machi mzyan bzaf,0,train
+ma zwinch,0,train
+ma mzyanch,0,train
+makaynch chi haja zwina,0,train
+"lfilm khayb bzaf, ma3jbnich",0,train
+"hadchi khayb bzaf, ma tchrouch",0,train
+khayb 3la lkhatr,0,train
+khayb bzaf bzaf,0,train
+khayba bzaf had lmoussiqa,0,train
+had lkhdma khayba bzaf,0,train
+had l7al khayb bzaf,0,train
+lmoussiqa khayba,0,train
+l9issa khayba bzaf,0,train
+nadi khayb bzaf,0,train
+ma3jbnich had tomobil,0,train
+had tomobil khayba bzaf,0,train
+هادشي خايب بزاف,0,train
+خايب بزاف,0,train
+خايبة بزاف,0,train
+خدمة خايبة,0,train
+ما عجبنيش,0,train
+ما عجبنيش الفيلم,0,train
+ماشي مزيان,0,train
+ماشي زوين بزاف,0,train
+الفيلم خايب بزاف,0,train
+المنتوج خايب,0,train
+غالي بزاف وخايب,0,train
+ما تسوى والو,0,train
+zwin bzaf,1,train
+hadchi zwin,1,train
+hadchi zwin bzaf,1,train
+zwina had lkhdma,1,train
+zwina bzaf,1,train
+mzyan bzaf,1,train
+mzyana had lmoussiqa,1,train
+3jbatni bzaf,1,train
+3jbani lfilm,1,train
+3jbatni l9issa,1,train
+3jbatni had lmoussiqa,1,train
+top bzaf,1,train
+wa3er bzaf,1,train
+mamtaz,1,train
+bravo 3lik,1,train
+choukran bzaf,1,train
+barakllahou fik,1,train
+kaykhrej 3la lkhatr,1,train
+7ssan chi haja chftha,1,train
+lmanzar zwin bzaf,1,train
+service mzyan bzaf,1,train
+lklam dyalo zwin,1,train
+had lprodwi zwin,1,train
+tswa kolchi,1,train
+ghali walakin tswa,1,train
+ghali bzaf walakin zwin,1,train
+bghit had lfilm,1,train
+ahsan chi haja,1,train
+nadi zwin,1,train
+lkhidma zwina bzaf,1,train
+"lfilm zwin bzaf, bravo",1,train
+"hadchi zwin bzaf, nsa7ou",1,train
+zwin 3la lkhatr,1,train
+zwin bzaf bzaf,1,train
+zwina bzaf had lmoussiqa,1,train
+had lkhdma zwina bzaf,1,train
+had l7al zwin bzaf,1,train
+l9issa zwina bzaf,1,train
+nadi zwin bzaf,1,train
+3jbatni had tomobil,1,train
+had tomobil zwina bzaf,1,train
+had lmat3am zwin bzaf,1,train
+"ma kayn mochkil, zwin",1,train
+ma9drach nban bla ma n9ol zwin,1,train
+هادشي زوين بزاف,1,train
+زوين بزاف,1,train
+زوينة بزاف,1,train
+خدمة زوينة,1,train
+عجبني بزاف,1,train
+عجبني الفيلم,1,train
+مزيان بزاف,1,train
+واعر بزاف,1,train
+شكرا بزاف,1,train
+برافو عليك,1,train
+الفيلم زوين بزاف,1,train
+المنتوج زوين,1,train
+hadchi khayb bzzaf,0,check
+"ma3jbnich had lkhdma, khayba bzaf",0,check
+khayb o ma tswa walo,0,check
+lmoussiqa khayba bzaf,0,check
+ma zwina ch had lkhdma,0,check
+هادشي خايب,0,check
+lmanzar khayb,0,check
+"ghali bzaf, ma3jbnich",0,check
+hadchi zwin bzzaf,1,check
+"3jbatni had lkhdma, zwina bzaf",1,check
+zwin o tswa kolchi,1,check
+lmoussiqa zwina bzaf,1,check
+"bravo, hadchi zwin",1,check
+هادشي زوين,1,check
+lmanzar zwin,1,check
+ghali bzaf walakin 3jbatni,1,check

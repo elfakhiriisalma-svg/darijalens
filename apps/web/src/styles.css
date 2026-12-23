@@ -1150,3 +1150,553 @@ mark.word-bad {
     max-width: 16ch;
   }
 }
+
+/* ---------- Pages ajoutées : connexion, historique, administration ---------- */
+
+[hidden] {
+  display: none !important;
+}
+
+/* Barre du haut : logo, menu, compte connecté */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  width: 100%;
+}
+
+.topbar .nav {
+  order: 2;
+}
+
+.topbar .user-bar {
+  order: 3;
+  margin-left: auto;
+}
+
+/* Dans le panneau bleu de l'analyse, le menu passe sur sa propre ligne. */
+.topbar.panel .nav {
+  order: 4;
+  flex-basis: 100%;
+  overflow-x: auto;
+}
+
+.user-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 0.9rem;
+  color: var(--lens-muted);
+}
+
+.user-email {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--saffron);
+  color: var(--saffron-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.link-light {
+  padding: 0;
+  color: var(--lens-text);
+  background: none;
+  border: 0;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-light:hover {
+  color: var(--saffron);
+}
+
+.dash-header {
+  display: block;
+}
+
+/* Connexion et inscription */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 32px clamp(20px, 5vw, 72px);
+  background: var(--lens);
+  color: var(--lens-text);
+}
+
+.auth-pitch h1 {
+  max-width: 17ch;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.auth-pitch > p {
+  margin-top: 16px;
+  max-width: 46ch;
+  color: var(--lens-muted);
+  font-size: 1.05rem;
+}
+
+.specimen {
+  max-width: 34rem;
+  margin: 36px 0 0;
+  padding: 22px 24px;
+  background: var(--lens-deep);
+  border: 1px solid var(--lens-line);
+  border-radius: 8px;
+}
+
+.specimen-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  line-height: 1.8;
+}
+
+.specimen figcaption {
+  margin-top: 10px;
+  color: var(--lens-muted);
+  font-size: 0.85rem;
+}
+
+.auth-credit {
+  color: var(--lens-muted);
+  font-size: 0.85rem;
+  max-width: 48ch;
+}
+
+.auth-main {
+  display: grid;
+  place-items: center;
+  padding: 32px clamp(20px, 5vw, 72px);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.auth-form h2 {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.auth-sub {
+  margin-top: -8px;
+  color: var(--muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.field small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.field input,
+.search input {
+  width: 100%;
+  padding: 11px 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.field input:focus-visible,
+.search input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--blue);
+}
+
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.consent input,
+.check-line input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
+}
+
+.form-error,
+.form-notice {
+  padding: 10px 14px;
+  border-left: 3px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--bad);
+  font-size: 0.92rem;
+}
+
+.form-notice {
+  border-left-color: var(--saffron);
+  background: color-mix(in srgb, var(--saffron) 18%, transparent);
+  color: var(--text);
+}
+
+.button.wide {
+  width: 100%;
+}
+
+.button.outline {
+  padding: 8px 18px;
+  color: var(--blue);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.button.outline:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+
+.auth-switch {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.auth-switch .link {
+  font-size: 0.95rem;
+}
+
+.auth-api {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-aside {
+    gap: 24px;
+  }
+  .specimen {
+    display: none;
+  }
+}
+
+/* Historique */
+
+.history-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+
+.search {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.history-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.entries {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+.entry {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.entry-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.entry-action {
+  margin-left: auto;
+}
+
+.entry-text {
+  width: fit-content;
+  margin-top: 8px;
+  max-width: 72ch;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.entry.is-hidden .entry-text {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.confirm {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.link.strong {
+  font-weight: 600;
+}
+
+/* Administration */
+
+.admin-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 32px 0 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 20px 20px 18px;
+  border-left: 1px solid var(--line);
+}
+
+.admin-figures > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.admin-figures dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-figures dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.admin-figures .attention dd {
+  color: var(--doubt);
+}
+
+.admin-table td,
+.admin-table th {
+  padding-right: 20px;
+}
+
+.admin-table .account {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-table .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-table tr.flagged td:first-child {
+  box-shadow: inset 3px 0 0 var(--saffron);
+  padding-left: 12px;
+}
+
+.admin-table tr.selected td {
+  background: color-mix(in srgb, var(--blue) 7%, transparent);
+}
+
+.meter-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 11rem;
+}
+
+.share-meter {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 20%, transparent);
+}
+
+.share-meter span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--muted);
+}
+
+.share-meter span.over {
+  background: var(--bad);
+}
+
+.share-meter i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--text);
+}
+
+.pill-status-active {
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
+}
+
+.pill-status-flagged {
+  color: var(--doubt);
+  background: color-mix(in srgb, var(--saffron) 26%, transparent);
+}
+
+.pill-status-blocked,
+.pill-blocked {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+}
+
+.pill-status-admin {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+
+.admin-detail {
+  margin-top: 40px;
+  padding: 24px 0 0;
+  border-top: 2px solid var(--blue);
+}
+
+.admin-detail h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detail-line {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.alert-line {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--saffron);
+  background: color-mix(in srgb, var(--saffron) 16%, transparent);
+  max-width: 72ch;
+  font-size: 0.92rem;
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 700px) {
+  .topbar .user-bar {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .admin-figures > div {
+    padding-left: 14px;
+  }
+  .admin-figures > div:first-child {
+    padding-left: 0;
+  }
+}
+
+/* Prénom et nom à l'inscription, avertissement, mentions d'admin */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.role-badge.plain {
+  color: var(--lens-text);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.warning-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 12px 24px;
+  color: #5c1020;
+  background: #fbe3e8;
+  border-bottom: 2px solid var(--bad);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.account small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.detail-email {
+  margin: 2px 0 6px;
+  color: var(--muted);
+}
+
+.hint {
+  max-width: 28ch;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

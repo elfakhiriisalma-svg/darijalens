@@ -40,15 +40,17 @@ export function sentimentVerdict(result: ClassifierResponse): Verdict {
 
 /** Phrase de résultat du langage offensant. `score` est la probabilité d'être offensant. */
 export function offensiveVerdict(result: ClassifierResponse): Verdict {
-  const { name, score } = result;
+  const { name, score, threshold } = result;
+  // Le seuil de détection est plus bas que 50 % : on affiche le score et le seuil, pour qu'un
+  // « Offensant à 45 % » ne paraisse pas contradictoire.
+  const detail =
+    threshold === undefined
+      ? `${percent(score)} de probabilité d'être offensant.`
+      : `Score de ${percent(score)} ; le texte est signalé à partir de ${percent(threshold)}.`;
   if (name === "offensive") {
-    return { title: "Offensant", detail: `${percent(score)} de probabilité d'être offensant.`, tone: "negative" };
+    return { title: "Offensant", detail, tone: "negative" };
   }
-  return {
-    title: "Non offensant",
-    detail: `${percent(1 - score)} de probabilité de ne pas être offensant.`,
-    tone: "positive",
-  };
+  return { title: "Non offensant", detail, tone: "positive" };
 }
 
 /** Prépare la ligne d'historique d'une analyse, ou null si rien n'est à enregistrer. */
