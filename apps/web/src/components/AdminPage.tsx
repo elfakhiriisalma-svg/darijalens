@@ -11,10 +11,22 @@ import {
 } from "../api";
 import { displayName } from "../lib/name";
 import { STATUS_LABELS, sharePercent, userStatus } from "../lib/admin";
-import type { AdminOverview, AdminUser, AdminUserDetail, HistoryItem, Outcome } from "../types";
+import type {
+  AdminOverview,
+  AdminUser,
+  AdminUserDetail,
+  HistoryItem,
+  Outcome,
+} from "../types";
 import { Entry, PAGE_SIZE, Pager } from "./HistoryPage";
 
-function ShareMeter({ user, threshold }: { user: AdminUser; threshold: number }) {
+function ShareMeter({
+  user,
+  threshold,
+}: {
+  user: AdminUser;
+  threshold: number;
+}) {
   const width = `${Math.round(user.offensive_share * 100)}%`;
   return (
     <div
@@ -30,7 +42,11 @@ function ShareMeter({ user, threshold }: { user: AdminUser; threshold: number })
 
 function StatusPill({ user }: { user: AdminUser }) {
   const status = userStatus(user);
-  return <span className={`pill pill-status-${status}`}>{STATUS_LABELS[status]}</span>;
+  return (
+    <span className={`pill pill-status-${status}`}>
+      {STATUS_LABELS[status]}
+    </span>
+  );
 }
 
 interface ConfirmProps {
@@ -41,11 +57,20 @@ interface ConfirmProps {
 }
 
 /** Bouton en deux temps : on clique, puis on confirme. Évite un blocage par accident. */
-function ConfirmButton({ label, confirmLabel, danger, onConfirm }: ConfirmProps) {
+function ConfirmButton({
+  label,
+  confirmLabel,
+  danger,
+  onConfirm,
+}: ConfirmProps) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" className={`link${danger ? " danger" : ""}`} onClick={() => setAsking(true)}>
+      <button
+        type="button"
+        className={`link${danger ? " danger" : ""}`}
+        onClick={() => setAsking(true)}
+      >
         {label}
       </button>
     );
@@ -119,14 +144,19 @@ function UserDetail({ userId, threshold, onChanged, onClose }: DetailProps) {
   const canBlock = user.role !== "admin";
 
   return (
-    <section className="admin-detail" aria-label={`Textes de ${displayName(user)}`}>
+    <section
+      className="admin-detail"
+      aria-label={`Textes de ${displayName(user)}`}
+    >
       <div className="dash-head">
         <div>
           <h3>{displayName(user)}</h3>
           <p className="detail-email">{user.email}</p>
           <p className="detail-line">
-            <StatusPill user={user} /> {user.total} {user.total > 1 ? "textes" : "texte"}, dont {user.offensive}{" "}
-            offensant{user.offensive > 1 ? "s" : ""} ({sharePercent(user.offensive_share)})
+            <StatusPill user={user} /> {user.total}{" "}
+            {user.total > 1 ? "textes" : "texte"}, dont {user.offensive}{" "}
+            offensant{user.offensive > 1 ? "s" : ""} (
+            {sharePercent(user.offensive_share)})
           </p>
         </div>
         <div className="dash-actions">
@@ -145,7 +175,9 @@ function UserDetail({ userId, threshold, onChanged, onClose }: DetailProps) {
                 onConfirm={() => void act(blockUser(user.id))}
               />
             ) : (
-              <span className="hint">Le blocage n'est possible qu'après le seuil d'alerte.</span>
+              <span className="hint">
+                Le blocage n'est possible qu'après le seuil d'alerte.
+              </span>
             ))}
           <button type="button" className="link" onClick={onClose}>
             Fermer
@@ -155,18 +187,27 @@ function UserDetail({ userId, threshold, onChanged, onClose }: DetailProps) {
 
       {user.flagged && !user.is_blocked && (
         <p className="alert-line">
-          Ce compte dépasse le seuil d'alerte ({sharePercent(threshold)} de textes offensants). Le modèle peut se
-          tromper : lisez les textes avant de décider.
+          Ce compte dépasse le seuil d'alerte ({sharePercent(threshold)} de
+          textes offensants). Le modèle peut se tromper : lisez les textes avant
+          de décider.
         </p>
       )}
 
       <label className="check-line">
-        <input type="checkbox" checked={onlyOffensive} onChange={(event) => setOnlyOffensive(event.target.checked)} />
+        <input
+          type="checkbox"
+          checked={onlyOffensive}
+          onChange={(event) => setOnlyOffensive(event.target.checked)}
+        />
         Afficher seulement les textes jugés offensants sur cette page
       </label>
 
       {items.length === 0 ? (
-        <p className="dash-intro">{analyses.total === 0 ? "Ce compte n'a rien analysé." : "Aucun texte offensant sur cette page."}</p>
+        <p className="dash-intro">
+          {analyses.total === 0
+            ? "Ce compte n'a rien analysé."
+            : "Aucun texte offensant sur cette page."}
+        </p>
       ) : (
         <ul className="entries">
           {items.map((item) => (
@@ -176,11 +217,19 @@ function UserDetail({ userId, threshold, onChanged, onClose }: DetailProps) {
               action={
                 <span className="confirm">
                   {item.hidden ? (
-                    <button type="button" className="link" onClick={() => void act(unhideAnalysis(item.id))}>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => void act(unhideAnalysis(item.id))}
+                    >
                       Débloquer
                     </button>
                   ) : (
-                    <button type="button" className="link danger" onClick={() => void act(hideAnalysis(item.id))}>
+                    <button
+                      type="button"
+                      className="link danger"
+                      onClick={() => void act(hideAnalysis(item.id))}
+                    >
                       Bloquer ce commentaire
                     </button>
                   )}
@@ -207,7 +256,10 @@ export function AdminPage() {
   const [selected, setSelected] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const [overviewOutcome, usersOutcome] = await Promise.all([getOverview(), getAdminUsers()]);
+    const [overviewOutcome, usersOutcome] = await Promise.all([
+      getOverview(),
+      getAdminUsers(),
+    ]);
     setOverview(overviewOutcome);
     setUsers(usersOutcome);
   }, []);
@@ -218,12 +270,22 @@ export function AdminPage() {
 
   const threshold = overview?.ok ? overview.data.flag_share : 0.3;
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /** Bloque ou débloque un compte depuis la liste, puis relit la liste. */
+  async function changeBlock(task: Promise<Outcome<unknown>>) {
+    const outcome = await task;
+    setActionError(outcome.ok ? null : outcome.message);
+    await load();
+  }
+
   return (
     <main className="dash">
       <h1>Administration</h1>
       <p className="dash-intro">
-        Surveillez les comptes, lisez les textes d'un utilisateur, et bloquez un commentaire ou un compte. Un compte est
-        signalé quand une grande part de ses textes est jugée offensante ; le blocage reste votre décision.
+        Surveillez les comptes, lisez les textes d'un utilisateur, et bloquez un
+        commentaire ou un compte. Un compte est signalé quand une grande part de
+        ses textes est jugée offensante ; le blocage reste votre décision.
       </p>
 
       {overview && !overview.ok && (
@@ -245,18 +307,28 @@ export function AdminPage() {
           <div>
             <dd>
               {overview.data.analyses > 0
-                ? sharePercent(overview.data.offensive_analyses / overview.data.analyses)
+                ? sharePercent(
+                    overview.data.offensive_analyses / overview.data.analyses,
+                  )
                 : "0 %"}
             </dd>
             <dt>jugés offensants</dt>
           </div>
           <div className={overview.data.flagged_users > 0 ? "attention" : ""}>
             <dd>{overview.data.flagged_users}</dd>
-            <dt>{overview.data.flagged_users > 1 ? "comptes à surveiller" : "compte à surveiller"}</dt>
+            <dt>
+              {overview.data.flagged_users > 1
+                ? "comptes à surveiller"
+                : "compte à surveiller"}
+            </dt>
           </div>
           <div>
             <dd>{overview.data.blocked_users}</dd>
-            <dt>{overview.data.blocked_users > 1 ? "comptes bloqués" : "compte bloqué"}</dt>
+            <dt>
+              {overview.data.blocked_users > 1
+                ? "comptes bloqués"
+                : "compte bloqué"}
+            </dt>
           </div>
         </dl>
       )}
@@ -269,14 +341,20 @@ export function AdminPage() {
           </button>
         </div>
         <p className="dash-intro">
-          Seuil d'alerte : {sharePercent(threshold)} de textes offensants, à partir de{" "}
-          {overview?.ok ? overview.data.flag_min_texts : 10} textes. La barre montre la part du compte ; le trait
-          marque le seuil.
+          Seuil d'alerte : {sharePercent(threshold)} de textes offensants, à
+          partir de {overview?.ok ? overview.data.flag_min_texts : 10} textes.
+          La barre montre la part du compte ; le trait marque le seuil.
         </p>
 
         {users && !users.ok && (
           <p className="form-error" role="alert">
             {users.message}
+          </p>
+        )}
+
+        {actionError && (
+          <p className="form-error" role="alert">
+            {actionError}
           </p>
         )}
 
@@ -296,7 +374,10 @@ export function AdminPage() {
               </thead>
               <tbody>
                 {users.data.map((user) => (
-                  <tr key={user.id} className={`${user.flagged && !user.is_blocked ? "flagged" : ""}${selected === user.id ? " selected" : ""}`}>
+                  <tr
+                    key={user.id}
+                    className={`${user.flagged && !user.is_blocked ? "flagged" : ""}${selected === user.id ? " selected" : ""}`}
+                  >
                     <td className="account">
                       {displayName(user)}
                       <small>{user.email}</small>
@@ -308,13 +389,38 @@ export function AdminPage() {
                     <td>
                       <div className="meter-cell">
                         <ShareMeter user={user} threshold={threshold} />
-                        <span className="num">{sharePercent(user.offensive_share)}</span>
+                        <span className="num">
+                          {sharePercent(user.offensive_share)}
+                        </span>
                       </div>
                     </td>
-                    <td>
-                      <button type="button" className="link" onClick={() => setSelected(user.id)}>
+                    <td className="row-actions">
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => setSelected(user.id)}
+                      >
                         Voir les textes
                       </button>
+                      {user.role !== "admin" &&
+                        (user.is_blocked ? (
+                          <ConfirmButton
+                            label="Débloquer"
+                            confirmLabel="Oui, débloquer"
+                            onConfirm={() =>
+                              void changeBlock(unblockUser(user.id))
+                            }
+                          />
+                        ) : user.flagged ? (
+                          <ConfirmButton
+                            label="Bloquer"
+                            confirmLabel="Oui, bloquer"
+                            danger
+                            onConfirm={() =>
+                              void changeBlock(blockUser(user.id))
+                            }
+                          />
+                        ) : null)}
                     </td>
                   </tr>
                 ))}
