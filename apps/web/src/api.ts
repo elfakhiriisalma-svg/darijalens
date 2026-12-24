@@ -89,6 +89,19 @@ export const register = (firstName: string, lastName: string, email: string, pas
 export const login = (email: string, password: string) =>
   post<TokenResponse>("/auth/login", { email, password }, "auth");
 export const getMe = () => call<User>("/auth/me");
+export const updateProfile = (changes: {
+  first_name?: string;
+  last_name?: string;
+  avatar?: string | null;
+}) =>
+  call<User>("/auth/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  post<null>("/auth/password", { current_password: currentPassword, new_password: newPassword });
+export const deleteAccount = (password: string) => post<null>("/auth/delete-account", { password });
 
 // Analyse
 export const analyze = (text: string) => post<AnalyzeResponse>("/analyze", { text });

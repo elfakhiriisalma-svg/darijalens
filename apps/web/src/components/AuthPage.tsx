@@ -25,7 +25,8 @@ export function AuthPage({ notice, onAuthenticated }: AuthPageProps) {
   const ready =
     email.trim() !== "" &&
     password.length >= 1 &&
-    (!registering || (accepted && firstName.trim() !== "" && lastName.trim() !== ""));
+    (!registering ||
+      (accepted && firstName.trim() !== "" && lastName.trim() !== ""));
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -39,14 +40,22 @@ export function AuthPage({ notice, onAuthenticated }: AuthPageProps) {
     setBusy(true);
     setError(null);
     const outcome = registering
-      ? await register(firstName.trim(), lastName.trim(), email.trim(), password)
+      ? await register(
+          firstName.trim(),
+          lastName.trim(),
+          email.trim(),
+          password,
+        )
       : await login(email.trim(), password);
     setBusy(false);
     if (!outcome.ok) {
       setError(outcome.message);
       return;
     }
-    onAuthenticated({ token: outcome.data.access_token, user: outcome.data.user });
+    onAuthenticated({
+      token: outcome.data.access_token,
+      user: outcome.data.user,
+    });
   }
 
   return (
@@ -56,28 +65,42 @@ export function AuthPage({ notice, onAuthenticated }: AuthPageProps) {
         <div className="auth-pitch">
           <h1>Lisez la darija comme elle s'écrit</h1>
           <p>
-            Sentiment, langage offensant et traduction, pour l'arabe, l'arabizi et les textes qui mélangent les
-            deux.
+            Sentiment, langage offensant et traduction, pour l'arabe, l'arabizi
+            et les textes qui mélangent les deux.
           </p>
           <figure className="specimen">
             <p dir="auto" className="specimen-text">
-              <mark className="word-good" style={{ ["--strength" as string]: 0.9 }}>
+              <mark
+                className="word-good"
+                style={{ ["--strength" as string]: 0.9 }}
+              >
                 3jbatni
               </mark>{" "}
               had tomobil, walakin{" "}
-              <mark className="word-bad" style={{ ["--strength" as string]: 0.7 }}>
+              <mark
+                className="word-bad"
+                style={{ ["--strength" as string]: 0.7 }}
+              >
                 ghalya
               </mark>{" "}
               bzaf
             </p>
-            <figcaption>Les mots qui ont pesé dans la décision sont surlignés.</figcaption>
+            <figcaption>
+              Les mots qui ont pesé dans la décision sont surlignés.
+            </figcaption>
           </figure>
         </div>
-        <p className="auth-credit">Projet de traitement automatique du langage, par Salma Elfakhiri et Douae Zikki.</p>
+        <p className="auth-credit">
+          Projet de traitement automatique du langage.
+        </p>
       </aside>
 
       <main className="auth-main">
-        <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
+        <form
+          className="auth-form"
+          onSubmit={(event) => void submit(event)}
+          noValidate
+        >
           <h2>{registering ? "Créer un compte" : "Connexion"}</h2>
           <p className="auth-sub">
             {registering
@@ -140,10 +163,15 @@ export function AuthPage({ notice, onAuthenticated }: AuthPageProps) {
 
           {registering && (
             <label className="consent">
-              <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+              />
               <span>
-                Je comprends que mes textes sont conservés en entier et que l'administrateur peut les lire. Je n'y
-                mets pas de données personnelles.
+                Je comprends que mes textes sont conservés en entier et que
+                l'administrateur peut les lire. Je n'y mets pas de données
+                personnelles.
               </span>
             </label>
           )}
@@ -154,13 +182,27 @@ export function AuthPage({ notice, onAuthenticated }: AuthPageProps) {
             </p>
           )}
 
-          <button type="submit" className="button primary wide" disabled={!ready || busy}>
-            {busy ? "Un instant…" : registering ? "Créer mon compte" : "Se connecter"}
+          <button
+            type="submit"
+            className="button primary wide"
+            disabled={!ready || busy}
+          >
+            {busy
+              ? "Un instant…"
+              : registering
+                ? "Créer mon compte"
+                : "Se connecter"}
           </button>
 
           <p className="auth-switch">
-            {registering ? "Vous avez déjà un compte ?" : "Pas encore de compte ?"}{" "}
-            <button type="button" className="link" onClick={() => switchMode(registering ? "login" : "register")}>
+            {registering
+              ? "Vous avez déjà un compte ?"
+              : "Pas encore de compte ?"}{" "}
+            <button
+              type="button"
+              className="link"
+              onClick={() => switchMode(registering ? "login" : "register")}
+            >
               {registering ? "Se connecter" : "Créer un compte"}
             </button>
           </p>

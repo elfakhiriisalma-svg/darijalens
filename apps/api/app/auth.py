@@ -4,12 +4,20 @@ from datetime import UTC
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.db import ROLE_ADMIN, ROLE_USER, User, get_session
+from app.db import ROLE_ADMIN, ROLE_USER, Analysis, User, get_session
 from app.moderation import counts_for_user, is_flagged
-from app.schemas import Credentials, Registration, TokenResponse, UserOut
+from app.schemas import (
+    AccountDeletion,
+    Credentials,
+    PasswordChange,
+    ProfileUpdate,
+    Registration,
+    TokenResponse,
+    UserOut,
+)
 from app.security import create_token, hash_password, read_token, verify_password
 
 router = APIRouter(prefix="/auth", tags=["comptes"])
@@ -37,6 +45,7 @@ def to_user_out(user: User, session: Session | None = None) -> UserOut:
         role=user.role,
         created_at=created.isoformat(),
         warned=warned,
+        avatar=user.avatar,
     )
 
 
@@ -110,3 +119,52 @@ def me(
 ) -> UserOut:
     """Le compte connecté, avec l'avertissement éventuel."""
     return to_user_out(user, session)
+
+
+@router.patch("/me", response_model=UserOut)
+def update_profile(
+    update: ProfileUpdate,
+    user: User = Depends(get_current_user),  # noqa: B008
+    session: Session = Depends(get_session),  # noqa: B008
+) -> UserOut:
+    """Change le prénom, le nom ou la photo. `avatar: null` retire la photo."""
+    sent = update.model_fields_set
+    if "first_name" in sent and update.first_name is not None:
+        user.first_name = update.first_name
+    if "last_name" in sent and update.last_name is not None:
+        user.last_name = update.last_name
+    if "avatar" in sent:
+        user.avatar = update.avatar
+    session.commit()
+    return to_user_out(user, session)
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    change: PasswordChange,
+    user: User = Depends(get_current_user),  # noqa: B008
+    session: Session = Depends(get_session),  # noqa: B008
+) -> None:
+    """Change le mot de passe, après avoir vérifié l'ancien."""
+    if not verify_password(change.current_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le mot de passe actuel est incorrect.")
+    user.password_hash = hash_password(change.new_password)
+    session.commit()
+
+
+@router.post("/delete-account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    deletion: AccountDeletion,
+    user: User = Depends(get_current_user),  # noqa: B008
+    session: Session = Depends(get_session),  # noqa: B008
+) -> None:
+    """Supprime le compte et tout son historique, après vérification du mot de passe."""
+    if user.role == ROLE_ADMIN:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Un compte administrateur ne peut pas être supprimé ici."
+        )
+    if not verify_password(deletion.password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le mot de passe est incorrect.")
+    session.execute(delete(Analysis).where(Analysis.user_id == user.id))
+    session.delete(user)
+    session.commit()

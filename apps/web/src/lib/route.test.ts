@@ -9,7 +9,14 @@ describe("routes", () => {
   });
 
   it("round-trips every page", () => {
-    for (const view of ["analysis", "history", "dashboard", "admin"] as const) {
+    for (const view of [
+      "analysis",
+      "history",
+      "dashboard",
+      "admin",
+      "profile",
+      "help",
+    ] as const) {
       expect(viewFromHash(hashFor(view))).toBe(view);
     }
   });

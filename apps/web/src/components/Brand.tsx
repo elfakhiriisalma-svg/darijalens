@@ -1,6 +1,8 @@
 import type { Role } from "../types";
+import { Avatar } from "./Avatar";
 
-export type View = "analysis" | "history" | "dashboard" | "admin";
+export type View =
+  "analysis" | "history" | "dashboard" | "admin" | "profile" | "help";
 
 export function Brand() {
   return (
@@ -24,6 +26,7 @@ export function Nav({ view, onChange, role }: NavProps) {
     { id: "analysis", label: "Analyse" },
     { id: "history", label: "Historique" },
     { id: "dashboard", label: "Tableau de bord" },
+    { id: "help", label: "Aide" },
   ];
   if (role === "admin") items.push({ id: "admin", label: "Administration" });
   return (
@@ -46,15 +49,39 @@ interface UserBarProps {
   name: string;
   email: string;
   role: Role;
+  avatar?: string | null;
+  firstName: string;
+  lastName: string;
+  onProfile: () => void;
   onLogout: () => void;
 }
 
-export function UserBar({ name, email, role, onLogout }: UserBarProps) {
+export function UserBar({
+  name,
+  email,
+  role,
+  avatar,
+  firstName,
+  lastName,
+  onProfile,
+  onLogout,
+}: UserBarProps) {
   return (
     <div className="user-bar">
-      <span className="user-email" title={email}>
-        {name}
-      </span>
+      <button
+        type="button"
+        className="user-link"
+        title={`${email} : ouvrir mon profil`}
+        onClick={onProfile}
+      >
+        <Avatar
+          src={avatar}
+          firstName={firstName}
+          lastName={lastName}
+          size={28}
+        />
+        <span className="user-email">{name}</span>
+      </button>
       <span className={role === "admin" ? "role-badge" : "role-badge plain"}>
         {role === "admin" ? "Admin" : "Utilisateur"}
       </span>
@@ -68,18 +95,41 @@ export function UserBar({ name, email, role, onLogout }: UserBarProps) {
 interface TopBarProps extends NavProps {
   name: string;
   email: string;
+  avatar?: string | null;
+  firstName: string;
+  lastName: string;
+  onProfile: () => void;
   onLogout: () => void;
   /** « panel » : dans le panneau bleu de l'analyse ; « page » : bandeau pleine largeur. */
   placement: "panel" | "page";
 }
 
 /** Logo, menu et compte connecté : la même barre sur toutes les pages. */
-export function TopBar({ placement, name, email, onLogout, ...nav }: TopBarProps) {
+export function TopBar({
+  placement,
+  name,
+  email,
+  avatar,
+  firstName,
+  lastName,
+  onProfile,
+  onLogout,
+  ...nav
+}: TopBarProps) {
   return (
     <div className={`topbar ${placement}`}>
       <Brand />
       <Nav {...nav} />
-      <UserBar name={name} email={email} role={nav.role} onLogout={onLogout} />
+      <UserBar
+        name={name}
+        email={email}
+        role={nav.role}
+        avatar={avatar}
+        firstName={firstName}
+        lastName={lastName}
+        onProfile={onProfile}
+        onLogout={onLogout}
+      />
     </div>
   );
 }

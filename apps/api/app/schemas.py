@@ -46,6 +46,7 @@ class OffensiveResponse(BaseModel):
     threshold: float = Field(
         ge=0, le=1, description="Seuil : le texte est offensant si le score l'atteint."
     )
+    model: str = Field(default="", description="Modèle qui a répondu.")
     explanation: list[ExplanationItem] = Field(description="Éléments qui ont le plus pesé.")
 
 
@@ -55,6 +56,7 @@ class SentimentResponse(BaseModel):
     label: int = Field(description="1 si positif, 0 si négatif, 2 si le modèle hésite.")
     name: str = Field(description="positive, negative ou uncertain (score proche de 0,5).")
     score: float = Field(ge=0, le=1, description="Probabilité estimée d'être positif.")
+    model: str = Field(default="", description="Modèle qui a répondu.")
     explanation: list[ExplanationItem] = Field(description="Éléments qui ont le plus pesé.")
 
 
@@ -174,6 +176,39 @@ class UserOut(BaseModel):
     )
     role: Literal["user", "admin"]
     created_at: str
+    avatar: str | None = Field(
+        default=None, description="Photo de profil (adresse data:), ou rien."
+    )
+
+
+MAX_AVATAR_LENGTH = 300_000
+_AVATAR_PATTERN = r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+
+
+class ProfileUpdate(BaseModel):
+    """Modification du profil : seuls les champs envoyés changent."""
+
+    first_name: str | None = Field(default=None, min_length=1, max_length=60)
+    last_name: str | None = Field(default=None, min_length=1, max_length=60)
+    avatar: str | None = Field(default=None, max_length=MAX_AVATAR_LENGTH, pattern=_AVATAR_PATTERN)
+
+    @field_validator("first_name", "last_name", mode="before")
+    @classmethod
+    def _clean_name(cls, value: object) -> object:
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+
+class PasswordChange(BaseModel):
+    """Changement de mot de passe : l'ancien est redemandé."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128, description="Au moins 8 caractères.")
+
+
+class AccountDeletion(BaseModel):
+    """Suppression du compte : le mot de passe est redemandé."""
+
+    password: str = Field(min_length=1, max_length=128)
 
 
 class TokenResponse(BaseModel):

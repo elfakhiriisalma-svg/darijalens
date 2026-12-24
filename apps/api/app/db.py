@@ -14,7 +14,9 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     create_engine,
+    inspect,
     select,
     text,
 )
@@ -46,6 +48,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16), default=ROLE_USER)
     is_blocked: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Photo de profil, réduite par le navigateur et stockée sous forme d'adresse « data: ».
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -97,7 +101,16 @@ def ensure_tables(engine: Engine) -> None:
     key = str(engine.url)
     if key not in _tables_ready:
         Base.metadata.create_all(engine)
+        _add_missing_columns(engine)
         _tables_ready.add(key)
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """Ajoute à une ancienne base les colonnes apparues depuis sa création (sans la vider)."""
+    existing = {column["name"] for column in inspect(engine).get_columns("users")}
+    if "avatar" not in existing:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN avatar TEXT"))
 
 
 def create_first_admin() -> None:

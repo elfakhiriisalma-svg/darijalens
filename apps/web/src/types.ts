@@ -19,6 +19,10 @@ export interface ClassifierResponse {
   score: number;
   /** Seuil de décision (langage offensant seulement) : « offensant » à partir de ce score. */
   threshold?: number;
+  /** Modèle qui a répondu (DarijaBERT ou modèle simple). */
+  model?: string;
+  /** Vrai si le sentiment a été corrigé en « négatif » parce que le texte est offensant. */
+  adjusted?: boolean;
   explanation: ExplanationItem[];
 }
 
@@ -71,6 +75,8 @@ export interface User {
   warned: boolean;
   role: Role;
   created_at: string;
+  /** Photo de profil (adresse data:), ou rien. */
+  avatar?: string | null;
 }
 
 export interface TokenResponse {

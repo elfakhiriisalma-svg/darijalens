@@ -5,9 +5,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.bert_models import BERT_NAME, SIMPLE_NAME, get_bert_sentiment, is_latin
 from app.config import get_settings
 from app.schemas import AnalyzeRequest, ExplanationItem, SentimentResponse
 from darijalens_nlp.sentiment import SentimentClassifier
+from darijalens_nlp.transformer import TransformerClassifier
 
 router = APIRouter(tags=["analyse"])
 
@@ -34,9 +36,12 @@ def get_sentiment_classifier() -> SentimentClassifier:
 @router.post("/sentiment", response_model=SentimentResponse)
 def analyze_sentiment(
     request: AnalyzeRequest,
-    classifier: SentimentClassifier = Depends(get_sentiment_classifier),  # noqa: B008
+    simple: SentimentClassifier = Depends(get_sentiment_classifier),  # noqa: B008
+    bert: TransformerClassifier | None = Depends(get_bert_sentiment),  # noqa: B008
 ) -> SentimentResponse:
     """Dit si un commentaire est positif, négatif ou incertain, avec un score et les mots clés."""
+    use_bert = bert is not None and is_latin(request.text)
+    classifier = bert if use_bert else simple
     prediction = classifier.predict(request.text)
     settings = get_settings()
     label, name = prediction.label, prediction.name
@@ -50,5 +55,6 @@ def analyze_sentiment(
         label=label,
         name=name,
         score=prediction.score,
+        model=BERT_NAME if use_bert else SIMPLE_NAME,
         explanation=explanation,
     )

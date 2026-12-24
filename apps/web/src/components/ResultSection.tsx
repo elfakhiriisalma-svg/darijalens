@@ -20,6 +20,9 @@ export function ResultSection<T>({ title, question, outcome, verdict, children }
         <>
           <p className={`verdict tone-${verdict(outcome.data).tone}`}>{verdict(outcome.data).title}</p>
           <p className="detail">{verdict(outcome.data).detail}</p>
+          {verdict(outcome.data).model && (
+            <p className="model-used">Modèle : {verdict(outcome.data).model}</p>
+          )}
           {children(outcome.data)}
         </>
       ) : (

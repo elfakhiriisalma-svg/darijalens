@@ -5,9 +5,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.bert_models import BERT_NAME, SIMPLE_NAME, get_bert_offensive, is_latin
 from app.config import get_settings
 from app.schemas import AnalyzeRequest, ExplanationItem, OffensiveResponse
 from darijalens_nlp.offensive import OffensiveClassifier
+from darijalens_nlp.transformer import TransformerClassifier
 
 router = APIRouter(tags=["analyse"])
 
@@ -31,11 +33,15 @@ def get_classifier() -> OffensiveClassifier:
 @router.post("/offensive", response_model=OffensiveResponse)
 def detect_offensive(
     request: AnalyzeRequest,
-    classifier: OffensiveClassifier = Depends(get_classifier),  # noqa: B008
+    simple: OffensiveClassifier = Depends(get_classifier),  # noqa: B008
+    bert: TransformerClassifier | None = Depends(get_bert_offensive),  # noqa: B008
 ) -> OffensiveResponse:
     """Dit si un texte est offensant, avec un score et les éléments qui ont pesé."""
+    settings = get_settings()
+    use_bert = bert is not None and is_latin(request.text)
+    classifier = bert if use_bert else simple
     prediction = classifier.predict(request.text)
-    threshold = get_settings().offensive_threshold
+    threshold = settings.offensive_bert_threshold if use_bert else settings.offensive_threshold
     label = int(prediction.score >= threshold)
     explanation = [
         ExplanationItem(feature=feature, weight=weight)
@@ -46,5 +52,6 @@ def detect_offensive(
         name=classifier.label_names[label],
         score=prediction.score,
         threshold=threshold,
+        model=BERT_NAME if use_bert else SIMPLE_NAME,
         explanation=explanation,
     )

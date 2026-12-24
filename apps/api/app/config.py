@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     # en rate moins (rappel plus haut) et l'administrateur relit avant de bloquer. Choisi sur
     # la validation avec `python ml/threshold_offensive.py`.
     offensive_threshold: float = 0.40
+    # DarijaBERT (arabizi) : plus précis que le modèle simple sur les textes en lettres latines.
+    # Utilisé seulement si le dossier existe et si `torch` et `transformers` sont installés ;
+    # sinon l'API retombe sur le modèle simple. Son seuil est 0,50 (le score est mieux calibré).
+    bert_sentiment_latin_path: str = "models/darijabert_sentiment_latin"
+    bert_offensive_latin_path: str = "models/darijabert_offensive_latin"
+    offensive_bert_threshold: float = 0.50
     sentiment_model_path: str = "models/sentiment.joblib"
     # Adresses autorisées à appeler l'API depuis un navigateur (séparées par des virgules).
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"

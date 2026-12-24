@@ -11,6 +11,13 @@ Usage dans un notebook Kaggle (le dataset `darijalens-kaggle` étant branché) :
     run("SI2M-Lab/DarijaBERT", scripts={"arabic", "mixed"}, tag="arabic")
     run("SI2M-Lab/DarijaBERT-arabizi", scripts={"latin"}, tag="latin")
 
+Détecteur de langage offensant (corpus DarLoad), mêmes réglages :
+    run("SI2M-Lab/DarijaBERT", scripts={"arabic", "mixed"}, tag="off_arabic", task="offensive")
+    run("SI2M-Lab/DarijaBERT-arabizi", scripts={"latin"}, tag="off_latin", task="offensive")
+
+Avec nos phrases courtes écrites à la main (`ml/data/short_reviews.csv`, sentiment seulement),
+elles sont ajoutées à l'entraînement automatiquement si le fichier est dans le dataset Kaggle.
+
 Avec des phrases de négation en plus (voir `ml/data/negation_phrases.csv`) :
     run("SI2M-Lab/DarijaBERT", scripts={"arabic", "mixed"}, tag="arabic_neg",
         negation_csv="/kaggle/working/negation.csv")
@@ -25,6 +32,7 @@ import glob
 import inspect
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -36,7 +44,10 @@ MAX_LENGTH = 128
 OUTPUT_DIR = Path("/kaggle/working")
 
 # Résultats du modèle simple (TF-IDF), test sans emojis, pour la comparaison finale.
-BASELINE_MACRO_F1 = {"arabic": 0.845, "latin": 0.719, "mixed": 0.614}
+BASELINE_MACRO_F1 = {
+    "sentiment": {"arabic": 0.845, "latin": 0.719, "mixed": 0.614},
+    "offensive": {"arabic": 0.835, "latin": 0.880, "mixed": 0.866},
+}
 
 
 def _find(pattern: str) -> Path:
@@ -46,10 +57,30 @@ def _find(pattern: str) -> Path:
     return Path(matches[0])
 
 
-def _setup_paths() -> Path:
+def _setup_paths(task: str = "sentiment") -> Path:
+    """Ajoute notre bibliothèque au chemin et retourne le fichier de données de la tâche."""
     code_dir = Path(os.environ.get("CODE_DIR") or _find("/kaggle/input/**/darijalens_nlp").parent)
     sys.path.insert(0, str(code_dir))
+    if task == "offensive":
+        return Path(os.environ.get("DARLOAD_CSV") or _find("/kaggle/input/**/DarLoad_Dataset.csv"))
     return Path(os.environ.get("MYC_CSV") or _find("/kaggle/input/**/DATA_RAW.csv"))
+
+
+def load_own_phrases(label_file: str | None = None):
+    """Nos phrases courtes (sentiment) : (entraînement, contrôle jamais utilisé pour entraîner)."""
+    path = label_file or os.environ.get("OWN_CSV")
+    if not path:
+        matches = glob.glob("/kaggle/input/**/short_reviews.csv", recursive=True)
+        path = matches[0] if matches else None
+    if not path or not Path(path).exists():
+        return [], []
+    from darijalens_nlp.offensive import clean_examples
+
+    with open(path, encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    train = [(r["text"], int(r["label"])) for r in rows if r["split"] == "train"]
+    check = [(r["text"], int(r["label"])) for r in rows if r["split"] == "check"]
+    return clean_examples(train)[0], clean_examples(check)[0]
 
 
 def load_negation(path: str | Path):
@@ -72,26 +103,41 @@ def load_negation(path: str | Path):
 
 
 def prepare_data(
-    scripts: set[str], negation_csv: str | None = None, negation_repeat: int = 3
+    scripts: set[str],
+    negation_csv: str | None = None,
+    negation_repeat: int = 3,
+    task: str = "sentiment",
 ) -> dict:
     """Prépare les données comme pour le modèle simple, puis garde les écritures demandées."""
-    myc_csv = _setup_paths()
-    from darijalens_nlp.offensive import clean_examples, split_examples
+    csv_path = _setup_paths(task)
+    from darijalens_nlp.offensive import clean_examples, load_rows, split_examples
     from darijalens_nlp.sentiment import has_emoji, load_myc_rows, without_emojis
-
-    examples, _ = clean_examples(load_myc_rows(myc_csv))
-    train, validation, test = split_examples(examples)
-    train = train + without_emojis([e for e in train if has_emoji(e.text)])
 
     def keep(items):
         return [e for e in items if e.script in scripts]
 
-    data = {
-        "train": keep(train),
-        "validation": keep(without_emojis(validation)),
-        "test": keep(test),
-        "test_no_emoji": keep(without_emojis(test)),
-    }
+    if task == "offensive":
+        examples, _ = clean_examples(load_rows(csv_path))
+        train, validation, test = split_examples(examples)
+        data = {
+            "train": keep(train),
+            "validation": keep(validation),
+            "test": keep(test),
+            "test_no_emoji": keep(test),  # DarLoad n'a pas le biais d'emojis de MYC
+        }
+    else:
+        examples, _ = clean_examples(load_myc_rows(csv_path))
+        train, validation, test = split_examples(examples)
+        train = train + without_emojis([e for e in train if has_emoji(e.text)])
+        own_train, own_check = load_own_phrases()
+        data = {
+            "train": keep(train) + keep(own_train),
+            "validation": keep(without_emojis(validation)),
+            "test": keep(test),
+            "test_no_emoji": keep(without_emojis(test)),
+        }
+        if own_check:
+            data["own_check"] = keep(own_check)  # jamais utilisées pour entraîner
     if negation_csv:
         negation_train, negation_holdout = load_negation(negation_csv)
         data["train"] = data["train"] + negation_train * negation_repeat
@@ -116,6 +162,7 @@ def run(
     quick: bool = False,
     negation_csv: str | None = None,
     negation_repeat: int = 3,
+    task: str = "sentiment",
 ) -> dict:
     """Fine-tune `model_name` sur les textes des écritures `scripts`, puis évalue sur le test."""
     import numpy as np
@@ -130,7 +177,7 @@ def run(
     )
 
     set_seed(SEED)
-    data = prepare_data(scripts, negation_csv, negation_repeat)
+    data = prepare_data(scripts, negation_csv, negation_repeat, task)
     if quick:  # essai de 1 minute : petit échantillon, une seule époque
         data = {name: items[:300] for name, items in data.items()}
     print({name: len(items) for name, items in data.items()})
@@ -203,12 +250,15 @@ def run(
 
     report = {
         "model": model_name,
+        "task": task,
         "scripts": sorted(scripts),
         "quick_run": quick,
         "sizes": {name: len(items) for name, items in data.items()},
         "test": evaluate_on(trainer, data["test"]),
         "test_without_emojis": evaluate_on(trainer, data["test_no_emoji"]),
     }
+    if "own_check" in data:
+        report["own_check"] = evaluate_on(trainer, data["own_check"])
     if "negation_holdout" in data:
         report["negation_holdout"] = evaluate_on(trainer, data["negation_holdout"])
     (OUTPUT_DIR / f"darijabert_{tag}_metrics.json").write_text(
@@ -217,15 +267,22 @@ def run(
     if not quick:
         trainer.save_model(str(OUTPUT_DIR / f"darijabert_{tag}"))
         tokenizer.save_pretrained(str(OUTPUT_DIR / f"darijabert_{tag}"))
+        # Un seul fichier à télécharger depuis l'onglet « Output » de Kaggle.
+        shutil.make_archive(
+            str(OUTPUT_DIR / f"darijabert_{tag}"), "zip", str(OUTPUT_DIR / f"darijabert_{tag}")
+        )
 
     print("\n=== RÉSULTAT (test sans emojis) ===")
     for script, metrics in report["test_without_emojis"]["by_script"].items():
-        baseline = BASELINE_MACRO_F1.get(script)
+        baseline = BASELINE_MACRO_F1[task].get(script)
         print(
             f"écriture {script:<7} n={metrics['n']:<5} "
             f"DarijaBERT F1 macro : {metrics['macro_f1']:.3f}"
             + (f"  | modèle simple : {baseline:.3f}" if baseline else "")
         )
+    if "own_check" in report:
+        check = report["own_check"]
+        print(f"nos phrases de contrôle n={check['n']} exactitude : {check['accuracy']:.3f}")
     if "negation_holdout" in report:
         holdout = report["negation_holdout"]
         print(f"négation (jamais vue) n={holdout['n']} exactitude : {holdout['accuracy']:.3f}")

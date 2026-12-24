@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.auth import get_current_user
+from app.bert_models import get_bert_offensive, get_bert_sentiment
 from app.db import Base, get_session
 from app.main import app
 
@@ -36,6 +37,16 @@ def fake_logged_in_user(request: pytest.FixtureRequest):
     )
     yield
     app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest.fixture(autouse=True)
+def no_bert_by_default():
+    """Les tests utilisent le modèle simple, même si les gros modèles DarijaBERT sont sur le PC."""
+    app.dependency_overrides[get_bert_sentiment] = lambda: None
+    app.dependency_overrides[get_bert_offensive] = lambda: None
+    yield
+    app.dependency_overrides.pop(get_bert_sentiment, None)
+    app.dependency_overrides.pop(get_bert_offensive, None)
 
 
 @pytest.fixture

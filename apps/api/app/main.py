@@ -12,6 +12,7 @@ from app.admin import router as admin_router
 from app.analyze import router as analyze_router
 from app.auth import get_current_user
 from app.auth import router as auth_router
+from app.bert_models import preload
 from app.config import get_settings
 from app.db import check_database, create_first_admin
 from app.history import router as history_router
@@ -32,6 +33,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         create_first_admin()
     except Exception:  # noqa: BLE001 - la base peut être éteinte : l'API doit quand même démarrer
         logger.warning("Compte administrateur non créé : base de données injoignable.")
+    preload()
     yield
 
 
