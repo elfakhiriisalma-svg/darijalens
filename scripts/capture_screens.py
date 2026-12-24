@@ -3,8 +3,8 @@
 Prerequis : API (port 8000) et web (port 5173) deja lances.
 Les identifiants administrateur sont lus dans .env (jamais affiches).
 """
-import os
 import re
+import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -28,7 +28,6 @@ env = read_env()
 email, password = env["ADMIN_EMAIL"], env["ADMIN_PASSWORD"]
 
 
-import sys
 ONLY = set(sys.argv[1:])
 
 
