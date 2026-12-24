@@ -2,7 +2,45 @@
 
 Comprendre la **darija marocaine écrite** : en lettres arabes, en arabizi (lettres latines et chiffres) ou en mélange des deux.
 
-Projet de Traitement Automatique du Langage (TAL) réalisé par **Salma Elfakhiri** et **Douae Zikki**.
+Projet du module **IA générative textuelle** (EMSI Marrakech, groupe 4), encadré par **Zouhir El Amrani Abou Alasad**.
+
+**Équipe :** Salma Elfakhiri, Douae Zikki, Hiba El Kadiri, Asmae Ezzandaouy.
+
+## Vidéo de présentation
+
+Lien de la vidéo (démonstration de l'application et explication de chaque membre) : **[LIEN GOOGLE DRIVE À AJOUTER]**
+
+Contenu : démonstration de l'application, puis la partie de chaque membre (voir « Rôles » ci-dessous).
+
+## Technologies utilisées
+
+| Domaine | Technologies |
+|---|---|
+| Langages | Python 3.12, TypeScript |
+| Service web | FastAPI, Uvicorn, Pydantic, SQLAlchemy |
+| Base de données | SQLite (local), PostgreSQL 16 (Docker) |
+| Authentification | JWT, hachage des mots de passe avec scrypt |
+| Interface | React 18, Vite 5, TypeScript en mode strict |
+| Modèles classiques | scikit-learn (TF-IDF, régression logistique), joblib |
+| Modèles de langue | PyTorch, Hugging Face Transformers : DarijaBERT (sentiment et langage offensant), NLLB-200 distillé 600M (traduction) |
+| Entraînement | Kaggle (GPU T4) pour le fine-tuning de DarijaBERT |
+| Données | MYC (sentiment), DarLoad (langage offensant), DODa (translittération et traduction) |
+| Tests et qualité | pytest, vitest, ruff, GitHub Actions |
+| Conteneurs | Docker, Docker Compose |
+
+## Rôles et responsabilités
+
+| Membre | Rôle | Partie présentée dans la vidéo |
+|---|---|---|
+| Salma Elfakhiri | Conception et développement de l'application : modèles de langue, API, interface, tests et intégration continue | Analyse d'un texte (écriture, normalisation, translittération, sentiment, langage offensant, DarijaBERT, texte mixte), architecture, tests et intégration continue |
+| Douae Zikki | Étude et explication des données et des modèles | Jeux de données, TF-IDF, DarijaBERT, comparaison des résultats |
+| Asmae Ezzandaouy | Étude et explication de la traduction, de l'historique et du tableau de bord | Traduction, historique, tableau de bord |
+| Hiba El Kadiri | Étude et explication de la gestion des comptes, du profil, de l'aide et de la modération | Comptes, profil, aide, administration, blocage et déblocage |
+
+## Rapport
+
+Le rapport complet du projet est fourni dans `Rapport_DarijaLens.pdf`.
+
 
 ## Aperçu
 
@@ -159,7 +197,7 @@ $env:DATABASE_URL = "sqlite:///darijalens.db"
 uvicorn app.main:app --app-dir apps\api --reload
 ```
 
-Pour utiliser DarijaBERT (arabizi), installer `pip install -r apps/api/requirements-bert.txt` et placer les deux modèles (environ 630 Mo chacun, non versionnés) dans `models/darijabert_sentiment_latin` et `models/darijabert_offensive_latin`. Sans eux, l'API répond avec le modèle simple. Les chemins se règlent dans `.env` (`BERT_SENTIMENT_LATIN_PATH`, `BERT_OFFENSIVE_LATIN_PATH`) ; au démarrage, l'API charge les deux modèles (1 à 2 minutes).
+Les deux modèles simples (`models/offensive.joblib` et `models/sentiment.joblib`, environ 10 Mo) sont dans le dépôt : l'application fonctionne donc directement après l'installation. Pour utiliser en plus DarijaBERT (arabizi), télécharger les deux dossiers de modèles ([LIEN GOOGLE DRIVE À AJOUTER]), installer `pip install -r apps/api/requirements-bert.txt` et placer les deux modèles (environ 630 Mo chacun, non versionnés) dans `models/darijabert_sentiment_latin` et `models/darijabert_offensive_latin`. Sans eux, l'API répond avec le modèle simple. Les chemins se règlent dans `.env` (`BERT_SENTIMENT_LATIN_PATH`, `BERT_OFFENSIVE_LATIN_PATH`) ; au démarrage, l'API charge les deux modèles (1 à 2 minutes).
 
 Pour la traduction, installer en plus `pip install -r apps/api/requirements-translation.txt` (torch, transformers, sentencepiece). Le modèle NLLB se télécharge au premier appel.
 
