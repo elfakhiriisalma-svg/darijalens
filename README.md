@@ -6,9 +6,25 @@ Projet de Traitement Automatique du Langage (TAL) réalisé par **Salma Elfakhir
 
 ## Aperçu
 
-Analyse d'un texte : sentiment, langage offensant, traduction.
+Connexion : un compte est obligatoire (prénom, nom, e-mail, mot de passe).
 
-![Analyse d'un texte en arabizi](docs/images/interface.png)
+![Page de connexion](docs/images/login.png)
+
+Analyse d'un texte : sentiment, langage offensant, mots qui ont pesé dans la décision.
+
+![Analyse d'un texte en arabizi](docs/images/analyse.png)
+
+Texte mixte : chaque partie (phrase, virgule, « walakin ») est jugée à part, et le verdict global devient « Mitigé » quand le texte contient du positif et du négatif.
+
+![Analyse d'un texte mixte](docs/images/analyse-mixte.png)
+
+Traduction vers le français, l'anglais, la darija en lettres arabes ou l'arabe standard.
+
+![Traduction](docs/images/traduction.png)
+
+Historique personnel : tous les textes analysés, avec recherche et suppression.
+
+![Historique](docs/images/historique.png)
 
 Tableau de bord : activité, répartition des résultats et performances des modèles.
 
@@ -22,9 +38,12 @@ Tableau de bord : activité, répartition des résultats et performances des mod
 | Normalisation | Nettoyage du texte, marqueurs pour les URL, e-mails, utilisateurs et téléphones |
 | Transcription arabizi → arabe | Règles + dictionnaire appris sur le corpus DODa |
 | Langage offensant | Offensant / non offensant, avec les mots qui ont pesé dans la décision |
-| Sentiment | Positif / négatif, avec une zone « incertain » quand le modèle hésite |
+| Sentiment | Positif / négatif, avec une zone « incertain » quand le modèle hésite. Un texte jugé offensant est toujours classé négatif |
+| Analyse par parties | Un texte ponctué est coupé en parties jugées une à une ; verdict « Mitigé » si elles se contredisent |
 | Traduction | Français, anglais, darija en lettres arabes, arabe standard |
 | Comptes et rôles | Inscription et connexion ; rôles utilisateur et administrateur |
+| Profil | Nom, photo, mot de passe, suppression du compte |
+| Aide | Mode d'emploi, confidentialité, limites des modèles |
 | Historique et tableau de bord | Historique personnel complet, statistiques d'usage et performances des modèles |
 | Administration | L'administrateur surveille les comptes, lit leurs textes, bloque un commentaire ou un compte |
 
@@ -63,7 +82,7 @@ flowchart LR
 ## Modèles
 
 - **TF-IDF + régression logistique** pour l'offensant et le sentiment. Deux représentations combinées : les mots (1 à 2 mots) et les suites de lettres (2 à 5), utiles avec les fautes et l'arabizi.
-- **DarijaBERT** (`SI2M-Lab/DarijaBERT` et `SI2M-Lab/DarijaBERT-arabizi`), fine-tuné sur Kaggle et comparé au modèle simple.
+- **DarijaBERT** (`SI2M-Lab/DarijaBERT` et `SI2M-Lab/DarijaBERT-arabizi`), fine-tuné sur Kaggle (GPU) et comparé au modèle simple. **Dans l'API, DarijaBERT répond pour le texte en lettres latines (arabizi)** ; le texte en arabe ou mixte reste traité par le modèle simple. Le choix est affiché sous chaque résultat (« Modèle : … »).
 - **NLLB** (`facebook/nllb-200-distilled-600M`) pour la traduction, avec la darija marocaine comme langue source.
 
 ## Résultats
@@ -72,9 +91,14 @@ flowchart LR
 |---|---|
 | Offensant (TF-IDF) | 0,855 (base « écriture seule » : 0,58) |
 | Sentiment sans emojis (TF-IDF) | 0,829 |
-| Sentiment DarijaBERT, arabe | 0,861 (modèle simple : 0,845) |
-| Sentiment DarijaBERT, latin | 0,811 (modèle simple : 0,719) |
-| Sentiment DarijaBERT, mixte | 0,671 (modèle simple : 0,614) |
+| Sentiment DarijaBERT, latin (utilisé dans l'API) | 0,814 (modèle simple : 0,719) |
+| Sentiment DarijaBERT, arabe | 0,865 (modèle simple : 0,845) |
+| Sentiment DarijaBERT, mixte (64 textes) | 0,744 (modèle simple : 0,614) |
+| Offensant DarijaBERT, latin (utilisé dans l'API) | 0,931 (modèle simple : 0,880) |
+| Offensant DarijaBERT, arabe | 0,858 (modèle simple : 0,835) |
+| Offensant DarijaBERT, mixte (75 textes) | 0,851 (modèle simple : 0,866) |
+
+Les lignes « mixte » reposent sur très peu de textes : elles donnent une tendance, pas une mesure fiable.
 
 Transcription arabizi → arabe, mesurée sur des phrases jamais utilisées pour construire le dictionnaire :
 
@@ -135,6 +159,8 @@ $env:DATABASE_URL = "sqlite:///darijalens.db"
 uvicorn app.main:app --app-dir apps\api --reload
 ```
 
+Pour utiliser DarijaBERT (arabizi), installer `pip install -r apps/api/requirements-bert.txt` et placer les deux modèles (environ 630 Mo chacun, non versionnés) dans `models/darijabert_sentiment_latin` et `models/darijabert_offensive_latin`. Sans eux, l'API répond avec le modèle simple. Les chemins se règlent dans `.env` (`BERT_SENTIMENT_LATIN_PATH`, `BERT_OFFENSIVE_LATIN_PATH`) ; au démarrage, l'API charge les deux modèles (1 à 2 minutes).
+
 Pour la traduction, installer en plus `pip install -r apps/api/requirements-translation.txt` (torch, transformers, sentencepiece). Le modèle NLLB se télécharge au premier appel.
 
 ### Interface web
@@ -175,6 +201,10 @@ L'intégration continue (GitHub Actions) lance ruff et pytest pour l'API, puis l
 
 - **Négation** : une phrase comme « ما عجبنيش » est mal comprise par le modèle simple ; DarijaBERT fait mieux sans être parfait.
 - **Langage offensant** : le modèle simple (F1 macro 0,855) rate encore une partie des textes offensants, surtout les phrases très courtes. Le seuil de décision est fixé à 0,40 au lieu de 0,50 : sur le test, le rappel passe de 0,81 à 0,86 pour 0,011 de F1 macro perdu. L'administrateur relit toujours avant de bloquer.
+- **Offensant avec DarijaBERT** : le seuil de décision est 0,50, non calibré séparément (le modèle simple utilise 0,40).
+- **Sentiment des textes offensants** : une règle ajoutée par-dessus les modèles classe en négatif tout texte jugé offensant ; ce n'est pas une amélioration du modèle de sentiment.
+- **Textes mixtes** : un texte sans ponctuation ni « walakin » n'est pas coupé et n'a qu'un seul verdict.
+- **Arabe et mixte** : ces textes restent traités par le modèle simple, moins fiable que DarijaBERT.
 - **Genre en traduction** : NLLB met le masculin par défaut (« ma chérie » devient « mon chéri »).
 - **Transcription** : les mots absents du dictionnaire passent par les règles, qui confondent des lettres proches (s = س ou ص).
 - **Pas de classe « neutre »** dans le corpus de sentiment : la zone « incertain » en tient lieu.
@@ -183,7 +213,7 @@ L'intégration continue (GitHub Actions) lance ruff et pytest pour l'API, puis l
 
 ## Améliorations prévues
 
-Intégration de DarijaBERT dans l'API, corpus annoté par nos soins (avec cas neutres et vraies négations), évaluation de la qualité de traduction.
+Corpus annoté par nos soins (avec cas neutres et vraies négations), évaluation de la qualité de traduction.
 
 ## Données
 
