@@ -39,3 +39,7 @@ Thumbs.db
 *.db
 
 *.tsbuildinfo
+
+videos/
+audios/
+DarijaLens_code.zip

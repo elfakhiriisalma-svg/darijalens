@@ -8,7 +8,7 @@ Projet du module **IA générative textuelle** (EMSI Marrakech, groupe 4), encad
 
 ## Vidéo de présentation
 
-Lien de la vidéo (démonstration de l'application et explication de chaque membre) : **[LIEN GOOGLE DRIVE À AJOUTER]**
+Dossier Google Drive contenant la vidéo (démonstration de l'application et explication de chaque membre) : https://drive.google.com/drive/folders/1ivsylbzN3-T39PizePacGM0B97WSAJwj
 
 Contenu : démonstration de l'application, puis la partie de chaque membre (voir « Rôles » ci-dessous).
 
@@ -197,7 +197,7 @@ $env:DATABASE_URL = "sqlite:///darijalens.db"
 uvicorn app.main:app --app-dir apps\api --reload
 ```
 
-Les deux modèles simples (`models/offensive.joblib` et `models/sentiment.joblib`, environ 10 Mo) sont dans le dépôt : l'application fonctionne donc directement après l'installation. Pour utiliser en plus DarijaBERT (arabizi), télécharger les deux dossiers de modèles ([LIEN GOOGLE DRIVE À AJOUTER]), installer `pip install -r apps/api/requirements-bert.txt` et placer les deux modèles (environ 630 Mo chacun, non versionnés) dans `models/darijabert_sentiment_latin` et `models/darijabert_offensive_latin`. Sans eux, l'API répond avec le modèle simple. Les chemins se règlent dans `.env` (`BERT_SENTIMENT_LATIN_PATH`, `BERT_OFFENSIVE_LATIN_PATH`) ; au démarrage, l'API charge les deux modèles (1 à 2 minutes).
+Les deux modèles simples (`models/offensive.joblib` et `models/sentiment.joblib`, environ 10 Mo) sont dans le dépôt : l'application fonctionne donc directement après l'installation. Pour utiliser en plus DarijaBERT (arabizi), télécharger les deux dossiers de modèles (dans le même dossier Drive : https://drive.google.com/drive/folders/1ivsylbzN3-T39PizePacGM0B97WSAJwj), installer `pip install -r apps/api/requirements-bert.txt` et placer les deux modèles (environ 630 Mo chacun, non versionnés) dans `models/darijabert_sentiment_latin` et `models/darijabert_offensive_latin`. Sans eux, l'API répond avec le modèle simple. Les chemins se règlent dans `.env` (`BERT_SENTIMENT_LATIN_PATH`, `BERT_OFFENSIVE_LATIN_PATH`) ; au démarrage, l'API charge les deux modèles (1 à 2 minutes).
 
 Pour la traduction, installer en plus `pip install -r apps/api/requirements-translation.txt` (torch, transformers, sentencepiece). Le modèle NLLB se télécharge au premier appel.
 
